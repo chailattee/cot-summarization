@@ -1,4 +1,6 @@
-"""Render a results JSONL into a static HTML grid (task x model).
+"""Render a results JSONL into a static HTML grid (task x model) plus markdown files.
+
+Markdown goes to results/<run>/: README.md (stats table) and one <task>.md comparing all models.
 
 .venv/bin/python render.py [results/xxx.jsonl]   # default: newest file in results/
 """
@@ -9,6 +11,7 @@ import sys
 from pathlib import Path
 
 from models import EXTRA, MODELS
+from tasks import AGENT_TASK, CHAT_TASKS
 
 ORDER = [m["label"] for m in MODELS + EXTRA]
 
@@ -87,6 +90,50 @@ def main():
     out = path.with_suffix(".html")
     out.write_text(page)
     print(out)
+    print(write_markdown(path, grid, models, tasks, prov))
+
+
+def md_stats(r):
+    words, rtok, cost = stats(r)
+    ratio = f"{words / rtok:.2f}" if rtok else "n/a"
+    return words, rtok, ratio, cost
+
+
+def write_markdown(path, grid, models, tasks, prov):
+    d = path.with_suffix("")
+    d.mkdir(exist_ok=True)
+
+    lines = [f"# {path.stem}", "", "w/tok = returned reasoning words ÷ billed reasoning tokens (~0.75 = full raw trace).", ""]
+    for t in tasks:
+        lines += [f"## [{t}]({t}.md)", "", "| model | provider | status | words | reasoning tok | w/tok | cost |", "|---|---|---|---|---|---|---|"]
+        for m in models:
+            if r := grid.get((m, t)):
+                words, rtok, ratio, cost = md_stats(r)
+                lines.append(f"| {m} | {prov[m]} | {r['status']} | {words} | {rtok} | {ratio} | ${cost:.4f} |")
+        lines.append("")
+    (d / "README.md").write_text("\n".join(lines))
+
+    prompts = {**CHAT_TASKS, "agent": AGENT_TASK}
+    for t in tasks:
+        lines = [f"# {t}", "", "## Prompt", "", *(f"> {l}" for l in prompts[t].splitlines()), ""]
+        for m in models:
+            r = grid.get((m, t))
+            if r is None:
+                continue
+            words, rtok, ratio, cost = md_stats(r)
+            lines += ["---", "", f"## {m} ({prov[m]})", "", f"`{r['status']}` · {words} words · {rtok} reasoning tok · **{ratio} w/tok** · ${cost:.4f} · {r['latency_s']}s", ""]
+            if r["status"] == "error":
+                lines += ["```", r.get("error", ""), "```", ""]
+                continue
+            for i, turn in enumerate(r["turns"]):
+                if len(r["turns"]) > 1:
+                    lines += [f"### Turn {i + 1}", ""]
+                lines += ["**Reasoning:**", "", turn["reasoning"].strip() or "_(no reasoning text)_", ""]
+                lines += [f"- tool call: `{c['name']}({c['args']})`" for c in turn["tool_calls"]]
+                if turn["answer"].strip():
+                    lines += ["", "<details><summary>Answer</summary>", "", turn["answer"].strip(), "", "</details>", ""]
+        (d / f"{t}.md").write_text("\n".join(lines))
+    return d
 
 
 if __name__ == "__main__":

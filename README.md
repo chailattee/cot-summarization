@@ -9,7 +9,7 @@ uv venv && uv pip install -r requirements.txt
 doppler run -- .venv/bin/python run.py --smoke          # math only, all models
 doppler run -- .venv/bin/python run.py                  # full grid
 doppler run -- .venv/bin/python run.py --models gpt-5.4 --tasks agent
-.venv/bin/python render.py                              # newest results/*.jsonl -> .html
+.venv/bin/python render.py                              # newest results/*.jsonl -> .html + results/<run>/*.md
 ```
 
 Needs `OPENROUTER_API_KEY`. Models in `models.py`, tasks in `tasks.py`.
@@ -22,6 +22,8 @@ Needs `OPENROUTER_API_KEY`. Models in `models.py`, tasks in `tasks.py`.
 - `encrypted_only` — only encrypted/redacted reasoning
 - `empty` — nothing returned
 - `error`
+
+Markdown: `results/<run>/README.md` = stats table per task; `results/<run>/<task>.md` = prompt, then every model's reasoning + answer in turn.
 
 Viewer metric **w/tok** = returned words ÷ billed reasoning tokens. A raw trace is ~0.75; much lower means heavy summarization.
 

@@ -17,7 +17,7 @@ MODELS = [
     dict(label="gemini-3.1-pro", id="google/gemini-3.1-pro-preview", api="chat", providers=["google-ai-studio", "google-vertex"]),
     dict(label="gemini-3.8-flash", id="google/gemini-3.8-flash", api="chat", providers=["google-ai-studio", "google-vertex"]),
     # Controls: open weights, raw CoT
-    dict(label="deepseek-r1", id="deepseek/deepseek-r1-0528", api="chat", providers=None),
+    dict(label="qwen3-235b-thinking", id="qwen/qwen3-235b-a22b-thinking-2507", api="chat", providers=None),
     dict(label="gpt-oss-120b", id="openai/gpt-oss-120b", api="chat", providers=None),
 ]
 
@@ -31,7 +31,7 @@ PROVIDER = {
     "openai/gpt-oss": "control",
     "openai/": "openai",
     "google/": "google",
-    "deepseek/": "control",
+    "qwen/": "control",
 }
 
 
