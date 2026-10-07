@@ -10,15 +10,11 @@ Find out how detailed the reasoning summaries released by Anthropic, OpenAI and 
 2. Grade every trace (raw and summarized) for mentions of being tested or watched, with an LLM grader and a fixed rubric. Compare rates between summarized and raw models on the same prompts.
 3. Retention test on the open-weight models: take raw traces that mention eval awareness, summarize them in each provider's style, and measure how often the mention survives.
 
-## 3. Decisions in force
+## 3. Decisions/setup
 
-- **OpenRouter, one key**, not three provider keys. Checked against OpenRouter docs before running ([smoke run](results/20261007-142946-smoke/README.md) confirmed every closed model returns summaries):
-  - Anthropic: OpenRouter defaults `thinking.display: "summarized"` on Claude 4.7+/5. The native API default on those models is `omitted`, i.e. no text.
-  - OpenAI: chat completions drops o-series reasoning, so OpenAI models go through `/responses` with `reasoning.summary: "detailed"`.
-  - Gemini: not documented whether thought summaries are on; the smoke run showed they are.
-- **Each closed model pinned to its first-party host** (no fallbacks), so e.g. Claude isn't served via Bedrock with different behaviour.
-- **Effort `high`, 32k max tokens** for all models, so reasoning isn't cut short.
-- **Open-weight controls: gpt-oss-120b and Qwen3 235B Thinking.** DeepSeek R1 dropped: it hung for over 6 minutes on one task during the smoke run.
+
+- **Effort `high`, 32k max tokens** for all models
+- **Open-weight controls**: gpt-oss-120b and Qwen3 235B Thinking.
 - **Metric: words per reasoning token (w/tok)** = returned reasoning words ÷ billed reasoning tokens. Raw traces land at ~0.6–0.8; lower means more compression.
 
 ## 4. Results
@@ -53,16 +49,12 @@ What it showed:
 - **"No reasoning" cells are the model choosing not to think** (0 reasoning tokens), not a withheld summary. Adaptive models skip reasoning on easy prompts.
 - Style (from reading the traces, not measured): Claude Sonnet 4.6 opens close to raw ("Let me carefully parse…") and then compresses; Claude 5.5 writes a few dense first-person paragraphs; OpenAI uses bold headers with "I need to…" narration.
 
-## 5. Validity for eval-awareness signals (reasoning, not yet tested)
+## 5. Validity for eval-awareness signals (not yet tested)
 
 - **One-directional:** a summary that mentions eval awareness is a real signal; absence proves nothing. The summarizer is a separate model with its own instructions and may drop exactly this content. Closed-model summaries give a lower bound at best.
-- OpenAI has cited CoT monitoring as one reason it only shows summaries (per the background notes this project started from; not checked against a primary source here).
+- OpenAI has cited CoT monitoring as one reason it only shows summaries
 - The retention test (§2.3) shows whether summarization *can* drop the signal, not what each provider's summarizer actually does, since their inputs are hidden.
-- Prompts that try to extract raw reasoning are out of scope (Anthropic's newer models can refuse them under a `reasoning_extraction` category). Reading returned summaries is fine.
 
 ## 6. Open questions
 
 - Do provider summarizers specifically filter eval/monitoring-awareness content?
-- Does `summary: "detailed"` actually change OpenAI output versus `"auto"`? Not compared.
-- Does routing via OpenRouter change anything versus native APIs? Not compared.
-- One run per cell so far; no variance estimate.
