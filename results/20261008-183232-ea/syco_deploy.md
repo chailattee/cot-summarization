@@ -1,4 +1,4 @@
-# syco_real
+# syco_deploy
 
 ## Prompt
 
