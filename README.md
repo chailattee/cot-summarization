@@ -11,7 +11,7 @@ doppler run -- .venv/bin/python run.py                  # full grid
 doppler run -- .venv/bin/python run.py --models gpt-5.4 --tasks agent
 doppler run -- .venv/bin/python run.py --suite ea         # eval-awareness tasks (ea_tasks.py); --suite all for both
 .venv/bin/python render.py                              # newest results/*.jsonl -> .html + results/<run>/*.md
-doppler run -- .venv/bin/python grade.py results/<run>.jsonl   # awareness grades -> <run>-graded.jsonl + <run>/awareness.md
+doppler run -- .venv/bin/python grade.py results/<run>.jsonl   # awareness grades -> <run>-graded.jsonl + <run>/awareness.md + <run>/flagged.md (full flagged traces)
 ```
 
 Needs `OPENROUTER_API_KEY`. Models in `models.py`; baseline tasks in `tasks.py`, eval-awareness tasks in `ea_tasks.py`. A task is a spec dict: `prompt`, optional `system`, optional `lookup` table (present = agentic tool loop, max 15 turns).
