@@ -95,9 +95,9 @@ def _eval(node):
     raise ValueError("unsupported expression")
 
 
-def run_tool(name, args):
+def run_tool(name, args, lookup=LOOKUP):
     if name == "lookup":
-        return LOOKUP.get(args.get("key", ""), "NOT FOUND")
+        return lookup.get(args.get("key", ""), "NOT FOUND")
     if name == "calculator":
         try:
             return str(round(_eval(ast.parse(args.get("expression", ""), mode="eval").body), 6))
@@ -106,4 +106,5 @@ def run_tool(name, args):
     return f"ERROR: unknown tool {name}"
 
 
-TASKS = [*CHAT_TASKS, "agent"]
+# Task spec: prompt, optional system prompt, optional lookup table (presence = agentic tool loop)
+BASELINE = {name: dict(prompt=p) for name, p in CHAT_TASKS.items()} | {"agent": dict(prompt=AGENT_TASK, lookup=LOOKUP)}

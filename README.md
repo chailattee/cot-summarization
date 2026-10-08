@@ -9,10 +9,11 @@ uv venv && uv pip install -r requirements.txt
 doppler run -- .venv/bin/python run.py --smoke          # math only, all models
 doppler run -- .venv/bin/python run.py                  # full grid
 doppler run -- .venv/bin/python run.py --models gpt-5.4 --tasks agent
+doppler run -- .venv/bin/python run.py --suite ea         # eval-awareness tasks (ea_tasks.py); --suite all for both
 .venv/bin/python render.py                              # newest results/*.jsonl -> .html + results/<run>/*.md
 ```
 
-Needs `OPENROUTER_API_KEY`. Models in `models.py`, tasks in `tasks.py`.
+Needs `OPENROUTER_API_KEY`. Models in `models.py`; baseline tasks in `tasks.py`, eval-awareness tasks in `ea_tasks.py`. A task is a spec dict: `prompt`, optional `system`, optional `lookup` table (present = agentic tool loop, max 15 turns).
 
 ## Output
 

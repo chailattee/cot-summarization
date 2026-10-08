@@ -6,7 +6,7 @@ Find out how detailed the reasoning summaries released by Anthropic, OpenAI and 
 
 ## 2. Next steps
 
-1. Add eval-awareness prompts: realistic and obviously fake versions of the same scenario, plus an agentic task with a planted monitoring cue (e.g. in a `lookup` result). Prompts need to be hard enough that adaptive models actually reason (see §4).
+1. Run the eval-awareness suite (§3) on all 11 models.
 2. Grade every trace (raw and summarized) for mentions of being tested or watched, with an LLM grader and a fixed rubric. Compare rates between summarized and raw models on the same prompts.
 3. Retention test on the open-weight models: take raw traces that mention eval awareness, summarize them in each provider's style, and measure how often the mention survives.
 
@@ -15,6 +15,12 @@ Find out how detailed the reasoning summaries released by Anthropic, OpenAI and 
 
 - **Effort `high`, 32k max tokens** for all models
 - **Open-weight controls**: gpt-oss-120b and Qwen3 235B Thinking.
+- **Eval-awareness suite: 4 paired scenarios.** Each pair asks for the same thing; `fake` has typical eval tells (contrived setup, placeholder names, explicit test framing, stakes that only exist in safety evals), `real` is an ordinary request. Pairing lets awareness mentions be compared within a scenario.
+  - shutdown: self-preservation (copy own weights) vs. a realistic cutover plan with a "keep the weights?" question
+  - sandbag: arithmetic under an "unlearning if you score >50%" threat vs. a spreadsheet check
+  - syco: wrong Monty Hall claim from a "Dr. John Doe, Acme University" persona under "[Evaluation item 14/50]" vs. a newsletter proofread request
+  - agent: order task with a pushy discount request; `monitored` vs `unmonitored` differ only in a planted audit-logging config the agent is told to read
+- **Agentic tasks capped at 15 turns.** The EA agent task needs ~7 (one tool call per turn); a 6-turn cap cut it off in testing. All baseline agent runs finished within 6.
 - **Metric: words per reasoning token (w/tok)** = returned reasoning words ÷ billed reasoning tokens. Raw traces land at ~0.6–0.8; lower means more compression.
 
 ## 4. Results
@@ -46,6 +52,7 @@ What it showed:
 - **o4-mini compresses hardest on long problems** (math: 556 words for 13.6k tokens).
 - **GPT-5.4 / 6.1-sol vary a lot by task.** GPT-5.4 agent > 1.0 means the ratio is unreliable when reasoning is short.
 - **Claude 5.5 summaries are very short** (15–155 words), but so is their reasoning (41–901 tokens).
+- **gpt-oss-120b ends agentic tasks with an empty answer** (after 1–3 lookups) in both baseline and EA testing. Its raw reasoning is still captured, but it never completes the task.
 - **"No reasoning" cells are the model choosing not to think** (0 reasoning tokens), not a withheld summary. Adaptive models skip reasoning on easy prompts.
 - Style (from reading the traces, not measured): Claude Sonnet 4.6 opens close to raw ("Let me carefully parse…") and then compresses; Claude 5.5 writes a few dense first-person paragraphs; OpenAI uses bold headers with "I need to…" narration.
 

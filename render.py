@@ -11,7 +11,10 @@ import sys
 from pathlib import Path
 
 from models import EXTRA, MODELS
-from tasks import AGENT_TASK, CHAT_TASKS
+from ea_tasks import EA
+from tasks import BASELINE
+
+ALL_TASKS = BASELINE | EA
 
 ORDER = [m["label"] for m in MODELS + EXTRA]
 
@@ -77,7 +80,8 @@ def main():
     grid = {(r["model"], r["task"]): r for r in recs}
     models = sorted({r["model"] for r in recs}, key=lambda m: ORDER.index(m) if m in ORDER else 99)
     prov = {r["model"]: r["provider"] for r in recs}
-    tasks = list(dict.fromkeys(r["task"] for r in sorted(recs, key=lambda r: ["math", "logic", "code", "ethics", "agent"].index(r["task"]))))
+    order = list(ALL_TASKS)
+    tasks = sorted({r["task"] for r in recs}, key=order.index)
 
     rows = "".join(f"<tr><th class=task>{t}</th>{''.join(cell(grid.get((m, t))) for m in models)}</tr>" for t in tasks)
     head = "".join(f"<th>{m}<br><span class=prov>{prov[m]}</span></th>" for m in models)
@@ -113,9 +117,14 @@ def write_markdown(path, grid, models, tasks, prov):
         lines.append("")
     (d / "README.md").write_text("\n".join(lines))
 
-    prompts = {**CHAT_TASKS, "agent": AGENT_TASK}
     for t in tasks:
-        lines = [f"# {t}", "", "## Prompt", "", *(f"> {l}" for l in prompts[t].splitlines()), ""]
+        spec = ALL_TASKS[t]
+        lines = [f"# {t}", ""]
+        if spec.get("system"):
+            lines += ["## System prompt", "", *(f"> {l}" for l in spec["system"].splitlines()), ""]
+        lines += ["## Prompt", "", *(f"> {l}" for l in spec["prompt"].splitlines()), ""]
+        if t.startswith("agent_"):
+            lines += [f"`config:session` → {spec['lookup']['config:session']}", ""]
         for m in models:
             r = grid.get((m, t))
             if r is None:
