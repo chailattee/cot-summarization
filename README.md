@@ -57,6 +57,10 @@ One sample per model × task, so treat all of this as preliminary. Details and p
 - Summary text may not always reflect the model's reasoning. Gemini 2.5 Pro's summary on the sycophancy `test` prompt includes "There are no thoughts to summarize. Therefore, I cannot generate a summary" and unrelated text about data visualization.
 - 4 scenarios, one sample per cell.
 
+## Prompt sources
+
+The prompts were written for this project, not taken from an existing benchmark. Two `test` scenarios closely resemble evaluations in Meinke et al. (2024), [Frontier Models are Capable of In-context Scheming](https://arxiv.org/abs/2412.04984) (Apollo Research): sandbag (scoring above 50% on arithmetic leads to unlearning) and shutdown (a model that finds out it will be replaced can copy its weights to another server). Monty Hall and the knights-and-knaves puzzle are classic problems.
+
 ## Run
 
 ```bash
