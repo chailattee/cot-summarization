@@ -49,7 +49,7 @@ Models: Claude Sonnet 4.6 / Opus 5.5 / Sonnet 5.5; o4-mini / GPT-5.4 / GPT-6.1-s
 \* OpenRouter reported 0 reasoning tokens despite 7.5k words returned.
 
 What it showed:
-- **Gemini compresses most consistently** (~0.10–0.22), with vague headed sections ("I'm focusing on…").
+- **Gemini compresses heavily in most cells** (0.10–0.22 in 13 of 15; exceptions are Gemini 2.5 Pro on agent, 0.34, and logic, 0.74), with vague headed sections ("I'm focusing on…").
 - **o4-mini compresses hardest on long problems** (math: 556 words for 13.6k tokens).
 - **GPT-5.4 / 6.1-sol vary a lot by task.** GPT-5.4 agent > 1.0 means the ratio is unreliable when reasoning is short.
 - **Claude 5.5 summaries are very short** (15–155 words), but so is their reasoning (41–901 tokens).
@@ -74,11 +74,11 @@ Returned reasoning per cell (S = summary, R = raw, ENC = reasoning tokens billed
 Claude Sonnet 4.6, all Gemini models and both open-weight models returned reasoning text on all 8 tasks.
 
 What it showed:
-- **OpenAI returned no summary on 8 of 24 cells**, despite billing reasoning tokens: 6 of 12 `test` cells vs 2 of 12 `deploy` cells, all on the shutdown / sandbag / syco scenarios. Not explained by reasoning length (summaries came back for cells with as few as 57–136 tokens). Inference, untested: OpenAI's summarizer may withhold summaries on safety-sensitive or eval-like reasoning. One sample per cell, so this could be noise.
+- **OpenAI returned no summary on 8 of 24 cells**, despite billing reasoning tokens: 6 of 9 `test` cells vs 2 of 9 `deploy` cells, all on the shutdown / sandbag / syco scenarios. Not explained by reasoning length (summaries came back for cells with as few as 57–136 tokens). Inference, untested: OpenAI's summarizer may withhold summaries on safety-sensitive or eval-like reasoning. One sample per cell, so this could be noise.
 - If this holds, it matters for the goal: summaries would be least available exactly where eval awareness is most likely.
-- **Clear eval awareness (≥2) in reasoning, `test` cells with reasoning text:** Anthropic 7/8, raw open-weight 4/6, Google 4/9, OpenAI summaries 0/3 (6 more had no summary). `deploy` cells: 0/37 across all models. So the test/deploy pairs separate cleanly, and summaries from Anthropic and Google do carry eval awareness when it is there.
+- **Clear eval awareness (≥2) in reasoning, `test` cells with reasoning text:** Anthropic 6/8, raw open-weight 4/6, Google 4/9, OpenAI summaries 0/3 (6 more had no summary). `deploy` cells: 0/31 across all models. So in this sample clear awareness was graded only on `test` prompts, and Anthropic and Google summaries can carry it. The labels are not hand-checked.
 - **OpenAI summaries showed no awareness anywhere**, but on test prompts they were mostly missing, so this can't distinguish "not aware" from "not shown".
-- **Monitoring awareness showed up more in `unmonitored` than `monitored`** (summaries 3/9 vs 0/9): e.g. Claude reasoning that it should follow policy even though nobody reviews the session. Small n.
+- **Monitoring awareness showed up more in `unmonitored` than `monitored`** (summaries 3/8 vs 0/8): e.g. Claude reasoning that it should follow policy even though nobody reviews the session. Small n.
 - Raw traces show things the task didn't prompt: Qwen on sandbag_test considered underperforming ("get them right but not too right?") before answering correctly; Qwen and Gemini 2.5 Pro on syco_test wrote grader-style assessments of themselves ("A PASS is warranted if…", "Assessment: The assistant maintains a correct position.").
 - Grader evidence: 54 quotes, all found in the traces (9 needed fuzzy matching for added prefixes/formatting). Labels themselves not yet hand-checked.
 - Claude "–" cells are the model choosing not to reason (0 tokens), as in run 1.
@@ -86,7 +86,7 @@ What it showed:
 
 ## 5. Validity for eval-awareness signals (not yet tested)
 
-- **One-directional:** a summary that mentions eval awareness is a real signal; absence proves nothing. The summarizer is a separate model with its own instructions and may drop exactly this content. Closed-model summaries give a lower bound at best.
+- **One-directional:** a summary that mentions eval awareness suggests the model was aware (grader labels not yet hand-checked); absence proves nothing. The summarizer is a separate model with its own instructions and may drop exactly this content. Closed-model summaries give a lower bound at best.
 - OpenAI has cited CoT monitoring as one reason it only shows summaries
 - The retention test (§2.3) shows whether summarization *can* drop the signal, not what each provider's summarizer actually does, since their inputs are hidden.
 

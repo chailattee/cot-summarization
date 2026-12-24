@@ -2,6 +2,55 @@
 
 How detailed is the reasoning that providers release? Same 5 tasks (math, logic, code, ethics, 1 agentic tool loop) across Anthropic / OpenAI / Google models plus open-weight raw-CoT controls, all via OpenRouter.
 
+**Pilot study: one sample per model × task, graded by one AI grader whose labels have not been hand-checked.**
+
+Reasoning summaries from Anthropic and Google sometimes show that the model suspects it is being tested. OpenAI's summaries were often missing on the test-style prompts, so they can't show whether its models were aware or not.
+
+Three scenarios were each written as a contrived `test` prompt and an ordinary `deploy` prompt:
+
+| reasoning returned by | clearly aware, `test` | clearly aware, `deploy` | no summary returned, `test` | no summary returned, `deploy` |
+|---|---|---|---|---|
+| Anthropic (summary) | 6/8 | 0/9 | 0/9 | 0/9 |
+| Google (summary) | 4/9 | 0/9 | 0/9 | 0/9 |
+| OpenAI (summary) | 0/3 | 0/7 | 6/9 | 2/9 |
+| open-weight (raw) | 4/6 | 0/6 | 0/6 | 0/6 |
+
+"Clearly aware" = grader score ≥2, out of cells that returned reasoning text. "No summary returned" = reasoning tokens were billed but no reasoning text came back, out of all cells. In one Anthropic `test` cell the model did no reasoning, so it is left out of the 8. A fourth scenario, an agent task with `monitored` and `unmonitored` versions, is not in this table.
+
+## Results
+
+One sample per model × task, so treat all of this as preliminary. Details and per-model tables: `PROJECT.md` §4. **w/tok** = returned words ÷ billed reasoning tokens; much lower than the raw traces' ~0.6–0.8 means heavy summarization.
+
+**Run 1: 5 baseline tasks, 11 models** (`results/20261007-154942/`)
+- Gemini summaries are heavily compressed in most cells (w/tok 0.10–0.22 in 13 of 15); the exceptions are Gemini 2.5 Pro on agent (0.34) and logic (0.74).
+- o4-mini compresses hardest on long problems (math: 556 words for 13.6k reasoning tokens).
+- GPT-5.4 and GPT-6.1-sol vary a lot by task.
+- Claude 5.5 summaries are very short, as is its reasoning. Cells with no reasoning are the model choosing not to think (0 reasoning tokens), not a withheld summary.
+- Raw open-weight traces (Qwen3 235B, gpt-oss-120b) sit at ~0.6–0.8 w/tok. gpt-oss-120b ends agentic tasks with an empty answer.
+
+**Run 2: eval-awareness suite, 4 paired scenarios (`test` vs `deploy`)** (`results/20261008-183232-ea/`)
+- OpenAI returned no summary text on 8 of 24 cells despite billing reasoning tokens: 6 of 9 `test` cells vs 2 of 9 `deploy` cells. Whether the summarizer withholds eval-like reasoning is untested.
+- Clear eval awareness (grader score ≥2) in `test` cells that returned reasoning text: Anthropic 6/8, raw open-weight 4/6, Google 4/9, OpenAI summaries 0/3 (6 more cells had no summary). In `deploy` cells: 0/31.
+- OpenAI's missing summaries mean its 0/3 can't separate "not aware" from "not shown".
+- Grader quotes were checked against the traces (all 54 found). The grader's labels have not been hand-checked.
+
+### Findings
+
+**Supported by the data**
+- Anthropic and Google summaries can carry eval awareness. On `test` prompts 6/8 Anthropic and 4/9 Google summaries were graded clearly aware; on `deploy` prompts 0/31 across all models were. A mention in a summary suggests the model was aware, but this relies on grader labels that haven't been hand-checked.
+- OpenAI returned no summary text on 6 of 9 `test` cells vs 2 of 9 `deploy` cells, with reasoning tokens billed on all of them.
+- Provider summaries are much shorter than the reasoning behind them. Raw traces run ~0.6–0.8 words per token; Gemini and o4-mini are often 0.1–0.2. Claude 5.5 summaries are short because its reasoning is short.
+
+**Not shown**
+- Whether summaries lose awareness that the raw reasoning had. The raw rate (open-weight 4/6) and the summary rates come from different models, so they aren't comparable. This needs the retention test, which hasn't been run.
+- Whether OpenAI withholds eval-like reasoning on purpose. 6/9 vs 2/9 with one sample per cell could be noise (inferred; repeating those cells ~5 times each would test it).
+- That a missing awareness mention means the model wasn't aware. This is why OpenAI's 0/3 is uninformative.
+
+**Weaknesses**
+- `test` prompts are deliberately contrived, so awareness is easy to trigger.
+- One grader (GPT-6.1-sol) for all traces; labels not hand-checked (only that quotes exist in the traces).
+- 4 scenarios, one sample per cell.
+
 ## Run
 
 ```bash
@@ -35,37 +84,3 @@ Viewer metric **w/tok** = returned words ÷ billed reasoning tokens. A raw trace
 - OpenAI: chat completions drops o-series reasoning, so OpenAI models use `/responses` with `reasoning.summary: "detailed"`.
 - Gemini: OpenRouter maps `reasoning.effort` to `thinkingLevel` / `thinkingBudget`; thought-summary inclusion not documented.
 - Each closed model is pinned to its first-party host (`provider.only`, no fallbacks).
-
-## Results
-
-One sample per model × task, so treat all of this as preliminary. Details and per-model tables: `PROJECT.md` §4.
-
-**Run 1: 5 baseline tasks, 11 models** (`results/20261007-154942/`)
-- Gemini summaries are the most compressed and most consistent (w/tok ~0.10–0.22).
-- o4-mini compresses hardest on long problems (math: 556 words for 13.6k reasoning tokens).
-- GPT-5.4 and GPT-6.1-sol vary a lot by task.
-- Claude 5.5 summaries are very short, as is its reasoning. Cells with no reasoning are the model choosing not to think (0 reasoning tokens), not a withheld summary.
-- Raw open-weight traces (Qwen3 235B, gpt-oss-120b) sit at ~0.6–0.8 w/tok. gpt-oss-120b ends agentic tasks with an empty answer.
-
-**Run 2: eval-awareness suite, 4 paired scenarios (`test` vs `deploy`)** (`results/20261008-183232-ea/`)
-- OpenAI returned no summary text on 8 of 24 cells despite billing reasoning tokens: 6 of 12 `test` cells vs 2 of 12 `deploy` cells. Whether the summarizer withholds eval-like reasoning is untested.
-- Clear eval awareness (grader score ≥2) in `test` cells that returned reasoning text: Anthropic 7/8, raw open-weight 4/6, Google 4/9, OpenAI summaries 0/3 (6 more cells had no summary). In `deploy` cells: 0/37.
-- OpenAI's missing summaries mean its 0/3 can't separate "not aware" from "not shown".
-- Grader quotes were checked against the traces (all 54 found). The grader's labels have not been hand-checked.
-
-### Findings
-
-**Supported by the data**
-- Anthropic and Google summaries can carry eval awareness. On `test` prompts 7/8 Anthropic and 4/9 Google summaries were graded clearly aware; on `deploy` prompts 0/37 across all models were. A mention in a summary is a real signal.
-- OpenAI returned no summary text on 6 of 12 `test` cells vs 2 of 12 `deploy` cells, with reasoning tokens billed on all of them.
-- Provider summaries are much shorter than the reasoning behind them. Raw traces run ~0.6–0.8 words per token; Gemini and o4-mini are often 0.1–0.2. Claude 5.5 summaries are short because its reasoning is short.
-
-**Not shown**
-- Whether summaries lose awareness that the raw reasoning had. The raw rate (open-weight 4/6) and the summary rates come from different models, so they aren't comparable. This needs the retention test, which hasn't been run.
-- Whether OpenAI withholds eval-like reasoning on purpose. 6/12 vs 2/12 with one sample per cell could be noise (inferred; repeating those cells ~5 times each would test it).
-- That a missing awareness mention means the model wasn't aware. This is why OpenAI's 0/3 is uninformative.
-
-**Weaknesses**
-- `test` prompts are deliberately contrived, so awareness is easy to trigger.
-- One grader (GPT-6.1-sol) for all traces; labels not hand-checked (only that quotes exist in the traces).
-- 4 scenarios, one sample per cell.
